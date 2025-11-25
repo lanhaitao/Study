@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>浓度混合实验室</title>
+    <style>
+        :root {
+            --primary-color: #4a90e2;
+            --glass-border: #888;
+            --glass-bg: rgba(255, 255, 255, 0.6);
+        }
+
+        body {
+            font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif;
+            background-color: #f4f7f6;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+        }
+
+        /* 顶部欢迎区 */
+        .header-section {
+            background: white;
+            padding: 15px 30px;
+            border-radius: 50px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            margin-bottom: 30px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        input[type="text"] {
+            border: 2px solid var(--primary-color);
+            border-radius: 20px;
+            padding: 8px 15px;
+            font-size: 1.1em;
+            outline: none;
+            text-align: center;
+            width: 150px;
+            color: var(--primary-color);
+            font-weight: bold;
+        }
+
+        /* 实验台布局 */
+        .lab-bench {
+            display: flex;
+            gap: 40px;
+            align-items: flex-end; /* 底部对齐 */
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        /* 烧杯组件 */
+        .station {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            width: 260px;
+        }
+
+        .beaker {
+            width: 180px;
+            height: 250px;
+            border: 4px solid #555;
+            border-top: none;
+            border-radius: 0 0 20px 20px;
+            background: var(--glass-bg);
+            position: relative;
+            margin-bottom: 15px;
+            overflow: hidden; /* 防止水溢出 */
+            box-shadow: inset 0 -10px 20px rgba(0,0,0,0.05);
+        }
+
+        /* 液体 */
+        .liquid {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            transition: height 0.5s ease, background-color 0.5s ease;
+            display: flex;
+            justify-content: center;
+            align-items: flex-end;
+            overflow: hidden;
+        }
+
+        /* 粒子 */
+        .particle {
+            position: absolute;
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            animation: float 4s infinite ease-in-out;
+            opacity: 0.9;
+            box-shadow: 0 0 2px rgba(0,0,0,0.3);
+        }
+        .particle.red { background-color: #ff4757; }
+        .particle.blue { background-color: #2ed573; }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0) translateX(0); }
+            50% { transform: translateY(-15px) translateX(5px); }
+        }
+
+        /* 控制面板 */
+        .controls {
+            background: white;
+            padding: 15px;
+            border-radius: 12px;
+            width: 100%;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+        }
+        
+        .controls h3 { margin: 0 0 10px 0; font-size: 1.1em; text-align: center; }
+        .station-a h3 { color: #ff4757; }
+        .station-b h3 { color: #2ed573; }
+        .station-c h3 { color: #5352ed; }
+
+        label { display: flex; justify-content: space-between; font-size: 0.9em; margin-top: 8px; }
+        input[type="range"] { width: 100%; cursor: pointer; }
+
+        /* 箭头符号 */
+        .plus-sign, .arrow-sign {
+            font-size: 3em;
+            color: #ccc;
+            font-weight: bold;
+            padding-bottom: 150px; /* 调整垂直位置 */
+        }
+
+        /* 混合杯的信息板 */
+        .info-board {
+            font-size: 0.9em;
+            background: #fdfdfd;
+            padding: 10px;
+            border-radius: 8px;
+            border: 1px dashed #ccc;
+            margin-top: 10px;
+        }
+        .math-row { margin: 5px 0; }
+        .highlight { font-weight: bold; }
+        .red-text { color: #ff4757; }
+        .blue-text { color: #2ed573; }
+
+    </style>
+</head>
+<body>
+
+    <!-- 顶部 -->
+    <div class="header-section">
+        <span>👨‍🔬 欢迎来到</span>
+        <input type="text" id="studentName" placeholder="输入名字" value="小明">
+        <span>的浓度实验室</span>
+    </div>
+
+    <!-- 实验台 -->
+    <div class="lab-bench">
+
+        <!-- 甲杯 -->
+        <div class="station station-a">
+            <div class="beaker">
+                <div class="liquid" id="liquid-a" style="background-color: rgba(255, 71, 87, 0.1);"></div>
+                <!-- 刻度线 -->
+                <div style="position:absolute; right:0; bottom:50px; width:10px; border-top:2px solid #333;"></div>
+                <div style="position:absolute; right:0; bottom:100px; width:10px; border-top:2px solid #333;"></div>
+            </div>
+            <div class="controls">
+                <h3>甲杯 (红色溶质)</h3>
+                <label>溶液总量: <span id="val-total-a">100</span>g</label>
+                <input type="range" id="input-total-a" min="0" max="200" value="100" oninput="update()">
+                
+                <label>浓度: <span id="val-conc-a">10</span>%</label>
+                <input type="range" id="input-conc-a" min="0" max="50" value="10" oninput="update()">
+                
+                <div style="margin-top:5px; text-align:center; font-size:0.8em; color:#666;">
+                    含溶质: <span id="calc-solute-a" class="red-text" style="font-weight:bold; font-size:1.2em;">10</span> g
+                </div>
+            </div>
+        </div>
+
+        <div class="plus-sign">+</div>
+
+        <!-- 乙杯 -->
+        <div class="station station-b">
+            <div class="beaker">
+                <div class="liquid" id="liquid-b" style="background-color: rgba(46, 213, 115, 0.1);"></div>
+                <div style="position:absolute; right:0; bottom:50px; width:10px; border-top:2px solid #333;"></div>
+                <div style="position:absolute; right:0; bottom:100px; width:10px; border-top:2px solid #333;"></div>
+            </div>
+            <div class="controls">
+                <h3>乙杯 (蓝色溶质)</h3>
+                <label>溶液总量: <span id="val-total-b">100</span>g</label>
+                <input type="range" id="input-total-b" min="0" max="200" value="100" oninput="update()">
+                
+                <label>浓度: <span id="val-conc-b">20</span>%</label>
+                <input type="range" id="input-conc-b" min="0" max="50" value="20" oninput="update()">
+
+                <div style="margin-top:5px; text-align:center; font-size:0.8em; color:#666;">
+                    含溶质: <span id="calc-solute-b" class="blue-text" style="font-weight:bold; font-size:1.2em;">20</span> g
+                </div>
+            </div>
+        </div>
+
+        <div class="arrow-sign">=</div>
+
+        <!-- 混合杯 (丙) -->
+        <div class="station station-c">
+            <div class="beaker" style="height: 300px;"> <!-- 大一点 -->
+                <div class="liquid" id="liquid-c" style="background-color: rgba(83, 82, 237, 0.1);"></div>
+                <div style="position:absolute; right:0; bottom:100px; width:10px; border-top:2px solid #333;"></div>
+                <div style="position:absolute; right:0; bottom:200px; width:10px; border-top:2px solid #333;"></div>
+            </div>
+            <div class="controls">
+                <h3>混合杯 (结果)</h3>
+                <div class="info-board">
+                    <div class="math-row">🔴 红粒子: <span id="res-red">10</span> 个</div>
+                    <div class="math-row">🔵 蓝粒子: <span id="res-blue">20</span> 个</div>
+                    <hr>
+                    <div class="math-row">总溶质: <span id="res-solute">30</span> g</div>
+                    <div class="math-row">总溶液: <span id="res-total">200</span> g</div>
+                    <div class="math-row" style="background:#eef; padding:5px; border-radius:4px; margin-top:5px;">
+                        <strong>最终浓度: <span id="res-conc" style="font-size:1.4em; color:#5352ed;">15.0%</span></strong>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // 配置
+        const MAX_HEIGHT_PX = 200; // 液体最大显示高度
+        const MAX_TOTAL_G = 300;   // 对应最大高度的克数(视觉比例)
+
+        function update() {
+            // 1. 获取输入值
+            let totalA = parseInt(document.getElementById('input-total-a').value);
+            let concA = parseInt(document.getElementById('input-conc-a').value);
+            
+            let totalB = parseInt(document.getElementById('input-total-b').value);
+            let concB = parseInt(document.getElementById('input-conc-b').value);
+
+            // 2. 更新文字显示
+            document.getElementById('val-total-a').innerText = totalA;
+            document.getElementById('val-conc-a').innerText = concA;
+            document.getElementById('val-total-b').innerText = totalB;
+            document.getElementById('val-conc-b').innerText = concB;
+
+            // 3. 计算溶质 (粒子数)
+            // 假设 1g 溶质 = 1个粒子
+            let soluteA = Math.round(totalA * (concA / 100));
+            let soluteB = Math.round(totalB * (concB / 100));
+
+            document.getElementById('calc-solute-a').innerText = soluteA;
+            document.getElementById('calc-solute-b').innerText = soluteB;
+
+            // 4. 混合计算
+            let totalC = totalA + totalB;
+            let soluteC = soluteA + soluteB;
+            let concC = 0;
+            if (totalC > 0) {
+                concC = (soluteC / totalC) * 100;
+            }
+
+            // 更新C的数据面板
+            document.getElementById('res-red').innerText = soluteA;
+            document.getElementById('res-blue').innerText = soluteB;
+            document.getElementById('res-solute').innerText = soluteC;
+            document.getElementById('res-total').innerText = totalC;
+            document.getElementById('res-conc').innerText = concC.toFixed(1) + '%';
+
+            // 5. 渲染视觉效果 (高度 & 粒子)
+            renderBeaker('liquid-a', totalA, soluteA, 'red');
+            renderBeaker('liquid-b', totalB, soluteB, 'blue');
+            renderMixedBeaker('liquid-c', totalC, soluteA, soluteB);
+        }
+
+        // 渲染单色烧杯
+        function renderBeaker(elementId, total, particleCount, colorClass) {
+            const el = document.getElementById(elementId);
+            
+            // 设置高度 (简单的线性比例)
+            let heightPct = Math.min((total / MAX_TOTAL_G) * 100, 100); 
+            el.style.height = heightPct + '%';
+
+            // 设置背景色透明度 (浓度越高颜色越深)
+            let opacity = 0.1 + (particleCount / (total || 1)) * 2; 
+            if(opacity > 0.8) opacity = 0.8;
+            
+            let baseColor = colorClass === 'red' ? '255, 71, 87' : '46, 213, 115';
+            el.style.backgroundColor = `rgba(${baseColor}, ${opacity})`;
+
+            // 生成粒子
+            el.innerHTML = ''; // 清空旧粒子
+            if (total > 0) {
+                // 为了性能，限制最大粒子显示数量（例如最多只画50个，但按比例显示）
+                // 但为了教学直观，如果数字不大（<100），我们真实画出所有粒子
+                let displayCount = particleCount;
+                if(displayCount > 100) displayCount = 100; // 性能上限
+
+                for(let i=0; i<displayCount; i++) {
+                    createParticle(el, colorClass);
+                }
+            }
+        }
+
+        // 渲染混合烧杯
+        function renderMixedBeaker(elementId, total, countRed, countBlue) {
+            const el = document.getElementById(elementId);
+            
+            // 混合杯容量通常大一些，所以高度比例稍微调整一下
+            let heightPct = Math.min((total / (MAX_TOTAL_G * 1.5)) * 100, 100); 
+            el.style.height = heightPct + '%';
+
+            // 混合背景色 (紫色倾向)
+            let totalSolute = countRed + countBlue;
+            let opacity = 0.1 + (totalSolute / (total || 1)) * 2;
+            if(opacity > 0.8) opacity = 0.8;
+            el.style.backgroundColor = `rgba(83, 82, 237, ${opacity})`;
+
+            el.innerHTML = '';
+            if (total > 0) {
+                // 绘制红色粒子
+                let limitRed = countRed > 60 ? 60 : countRed; // 简单的性能限制
+                for(let i=0; i<limitRed; i++) createParticle(el, 'red');
+                
+                // 绘制蓝色粒子
+                let limitBlue = countBlue > 60 ? 60 : countBlue;
+                for(let i=0; i<limitBlue; i++) createParticle(el, 'blue');
+            }
+        }
+
+        function createParticle(container, type) {
+            let p = document.createElement('div');
+            p.className = `particle ${type}`;
+            // 随机位置 (0-90% 以免溢出)
+            p.style.left = Math.random() * 90 + '%';
+            p.style.bottom = Math.random() * 90 + '%';
+            // 随机动画延迟，让运动显得自然
+            p.style.animationDelay = Math.random() * 5 + 's';
+            p.style.animationDuration = (3 + Math.random() * 3) + 's';
+            container.appendChild(p);
+        }
+
+        // 名字修改监听
+        document.getElementById('studentName').addEventListener('input', function(e) {
+            if(e.target.value.trim() === "") {
+                document.title = "浓度混合实验室";
+            } else {
+                document.title = e.target.value + "的实验室";
+            }
+        });
+
+        // 初始化
+        update();
+    </script>
+</body>
+</html>
